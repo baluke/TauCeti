@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Completion
 public import TauCeti.Analysis.HeisenbergModel.Model
 import Mathlib.Analysis.InnerProductSpace.LinearMap
 import Mathlib.Analysis.Normed.Operator.Extend
+import TauCeti.Analysis.Normed.Operator.Completion
 
 /-!
 # The Hilbert space completion of a reproducing model
@@ -52,6 +53,8 @@ instance. Its completion `TauCeti.ReproducingModel.HilbertCompletion` is the com
   `toHilbertCompletion v` to `toHilbertCompletion (T v)`.
 * `TauCeti.ReproducingModel.extendIsometry_toHilbertCompletion`: `extendIsometry T` sends
   `toHilbertCompletion v` to `T v`.
+* `TauCeti.ReproducingModel.extendIsometry_surjective_of_denseRange`: if `T` has dense range,
+  `extendIsometry T` is onto.
 -/
 
 public noncomputable section
@@ -214,6 +217,14 @@ theorem extendIsometry_toHilbertCompletion (T : ReproducingModel β μ e →ₗ[
     extendIsometry T hT (toHilbertCompletion v) = T v := by
   rw [toHilbertCompletion_apply, extendIsometry, LinearIsometry.fromCompletion_apply_coe]
   simp
+
+/-- The extension of a linear map `T` with `⟪T v, T w⟫ = ⟨v, w⟩` and dense range is onto. -/
+theorem extendIsometry_surjective_of_denseRange (T : ReproducingModel β μ e →ₗ[ℂ] X)
+    (hT : ∀ v w, ⟪T v, T w⟫_ℂ = innerSL v w) (h : DenseRange T) :
+    Function.Surjective (extendIsometry T hT) :=
+  LinearIsometry.fromCompletion_surjective_of_denseRange _ <| by
+    simpa only [DenseRange, LinearMap.coe_isometryOfInner, LinearMap.coe_comp,
+      LinearEquiv.coe_toLinearMap, toPreHilbert.symm.surjective.range_comp] using h
 
 end Extend
 
