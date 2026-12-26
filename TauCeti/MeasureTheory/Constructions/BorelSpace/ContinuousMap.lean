@@ -20,7 +20,9 @@ when the domain is second-countable and locally compact and the codomain is seco
 and regular, the assumptions of Mathlib's `ContinuousMap.borel_eq_iSup_comap_eval`.
 Under the same assumptions this sigma algebra is the pullback of the product sigma algebra on
 functions (`ContinuousMap.measurableSpace_eq_comap_coe`), or on functions restricted to a dense
-subset (`Dense.continuousMap_measurableSpace_eq_comap`).
+subset (`Dense.continuousMap_measurableSpace_eq_comap`). For maps into a topological additive group,
+the value at one point and the increments generate it
+(`ContinuousMap.measurableSpace_eq_comap_eval_sup_iSup_comap_sub`).
 A random continuous map is a.e. measurable exactly when all its evaluations are a.e.
 measurable under the same topological assumptions. The evaluation criteria and measurable
 finite-dimensional restrictions are also available for based continuous maps.
@@ -71,6 +73,27 @@ theorem measurableSpace_eq_comap_coe {X Y : Type*} [TopologicalSpace X]
     (measurableSpace : MeasurableSpace C(X, Y)) = MeasurableSpace.pi.comap DFunLike.coe := by
   rw [measurableSpace_eq_iSup_comap_eval]
   exact (MeasurableSpace.comap_process_pi fun x (f : C(X, Y)) ↦ f x).symm
+
+/-- The value at one point `x₀` and all increments `f y - f x` generate the Borel sigma algebra of
+continuous maps into a topological additive group, for a second-countable locally compact domain and
+a second-countable codomain. The increments alone do not suffice, since they do not change when a
+constant is added to `f`. -/
+theorem measurableSpace_eq_comap_eval_sup_iSup_comap_sub {X Y : Type*} [TopologicalSpace X]
+    [SecondCountableTopology X] [LocallyCompactSpace X] [AddGroup Y] [TopologicalSpace Y]
+    [IsTopologicalAddGroup Y] [SecondCountableTopology Y] [mY : MeasurableSpace Y] [BorelSpace Y]
+    (x₀ : X) :
+    (measurableSpace : MeasurableSpace C(X, Y)) = mY.comap (fun f ↦ f x₀) ⊔
+      ⨆ p : X × X, mY.comap fun f ↦ f p.2 - f p.1 := by
+  refine le_antisymm ?_ (sup_le (measurable_eval x₀).comap_le (iSup_le fun p ↦
+    ((measurable_eval p.2).sub (measurable_eval p.1)).comap_le))
+  rw [measurableSpace_eq_iSup_comap_eval]
+  refine iSup_le fun x ↦ measurable_iff_comap_le.1 ?_
+  let : MeasurableSpace C(X, Y) := mY.comap (fun f ↦ f x₀) ⊔
+    ⨆ p : X × X, mY.comap fun f ↦ f p.2 - f p.1
+  have h₀ : Measurable fun f : C(X, Y) ↦ f x₀ := measurable_iff_comap_le.2 le_sup_left
+  have h : Measurable fun f : C(X, Y) ↦ f x - f x₀ :=
+    measurable_iff_comap_le.2 (le_sup_of_le_right (le_iSup_of_le (x₀, x) le_rfl))
+  simpa [Pi.add_def] using h.add h₀
 
 /-- The Borel sigma algebra of continuous maps is the pullback of the product sigma algebra under
 restriction to a dense set `D`, under the hypotheses of `borel_eq_iSup_comap_eval_of_dense`. -/
